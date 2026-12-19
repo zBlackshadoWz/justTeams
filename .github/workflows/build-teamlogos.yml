@@ -1,0 +1,27 @@
+name: Build TeamLogos
+on:
+  push:
+    paths:
+      - 'teamlogos/**'
+      - '.github/workflows/build-teamlogos.yml'
+      - 'JustTeams-2.8.5.jar'
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Build TeamLogos
+        run: mvn -B -f teamlogos/pom.xml clean package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TeamLogos-1.0.0
+          path: teamlogos/target/TeamLogos-1.0.0.jar
+          if-no-files-found: error
+          retention-days: 14
