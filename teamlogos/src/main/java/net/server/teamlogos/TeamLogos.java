@@ -80,8 +80,8 @@ public final class TeamLogos extends JavaPlugin implements Listener {
             player.sendMessage(ChatColor.RED + "You are not in a team.");
             return true;
         }
-        if (!team.getOwnerUuid().equals(player.getUniqueId())) {
-            player.sendMessage(ChatColor.RED + "Only the team owner can change its icon.");
+        if (!canManageIcon(team, player.getUniqueId())) {
+            player.sendMessage(ChatColor.RED + "Only the team owner or a co-owner can change its icon.");
             return true;
         }
         openSelector(player, team);
@@ -107,12 +107,6 @@ public final class TeamLogos extends JavaPlugin implements Listener {
             inventory.setItem(i, item);
         }
 
-        ItemStack clear = new ItemStack(Material.BARRIER);
-        ItemMeta clearMeta = clear.getItemMeta();
-        clearMeta.setDisplayName(ChatColor.RED + "Remove team icon");
-        clearMeta.setLore(List.of(ChatColor.GRAY + "Your team will have no icon."));
-        clear.setItemMeta(clearMeta);
-        inventory.setItem(49, clear);
         player.openInventory(inventory);
     }
 
@@ -126,7 +120,7 @@ public final class TeamLogos extends JavaPlugin implements Listener {
         Bukkit.getScheduler().runTask(this, () -> {
             if (player.getOpenInventory().getTopInventory() != top) return;
             Team team = justTeams.getTeamManager().getPlayerTeam(player.getUniqueId());
-            if (team == null || !team.getOwnerUuid().equals(player.getUniqueId())) return;
+            if (team == null || !canManageIcon(team, player.getUniqueId())) return;
 
             ItemStack button = new ItemStack(Material.ITEM_FRAME);
             ItemMeta meta = button.getItemMeta();
@@ -199,8 +193,8 @@ public final class TeamLogos extends JavaPlugin implements Listener {
                     event.setCancelled(true);
                     if (event.getWhoClicked() instanceof Player player) {
                         Team team = justTeams.getTeamManager().getPlayerTeam(player.getUniqueId());
-                        if (team != null && team.getOwnerUuid().equals(player.getUniqueId())) openSelector(player, team);
-                        else player.sendMessage(ChatColor.RED + "Only the team owner can change its icon.");
+                        if (team != null && canManageIcon(team, player.getUniqueId())) openSelector(player, team);
+                        else player.sendMessage(ChatColor.RED + "Only the team owner or a co-owner can change its icon.");
                     }
                 }
             }
@@ -211,9 +205,9 @@ public final class TeamLogos extends JavaPlugin implements Listener {
         if (event.getClickedInventory() == null || event.getClickedInventory() != event.getView().getTopInventory()) return;
 
         Team team = justTeams.getTeamManager().getPlayerTeam(player.getUniqueId());
-        if (team == null || team.getId() != menu.teamId || !team.getOwnerUuid().equals(player.getUniqueId())) {
+        if (team == null || team.getId() != menu.teamId || !canManageIcon(team, player.getUniqueId())) {
             player.closeInventory();
-            player.sendMessage(ChatColor.RED + "You are no longer the owner of this team.");
+            player.sendMessage(ChatColor.RED + "You are no longer an owner or co-owner of this team.");
             return;
         }
 
@@ -226,12 +220,12 @@ public final class TeamLogos extends JavaPlugin implements Listener {
                 player.sendMessage(ChatColor.RED + "Could not save your team icon.");
             }
             player.closeInventory();
-        } else if (slot == 49) {
-            boolean removed = storage.removeTeamCustomData(team.getId(), DATA_KEY);
-            player.sendMessage(removed ? ChatColor.GREEN + "Your team icon has been removed." :
-                    ChatColor.YELLOW + "Your team did not have a saved icon.");
-            player.closeInventory();
         }
+    }
+
+    private boolean canManageIcon(Team team, UUID playerId) {
+        return team != null && playerId != null &&
+                (team.isOwner(playerId) || team.hasElevatedPermissions(playerId));
     }
 
     public String getIcon(UUID playerId) {
