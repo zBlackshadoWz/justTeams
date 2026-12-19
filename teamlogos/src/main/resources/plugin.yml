@@ -1,0 +1,13 @@
+name: TeamLogos
+version: 1.0.0
+main: net.server.teamlogos.TeamLogos
+api-version: '1.21'
+depend: [justTeams]
+softdepend: [PlaceholderAPI]
+authors: [Server]
+description: Per-team icon selector and PlaceholderAPI integration.
+commands:
+  teamicon:
+    description: Open the team icon selector.
+    usage: /teamicon
+    aliases: [teamlogo]
