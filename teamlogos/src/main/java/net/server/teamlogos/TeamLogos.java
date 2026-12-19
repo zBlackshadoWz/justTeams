@@ -143,14 +143,45 @@ public final class TeamLogos extends JavaPlugin implements Listener {
     }
 
     private boolean looksLikeTeamSettings(Inventory inventory) {
+        if (inventory.getSize() != 27) return false;
+
+        // justTeams can localize item names, so identify the settings controls
+        // by their configured slots and visible text rather than fixed materials.
         ItemStack color = inventory.getItem(10);
         ItemStack tag = inventory.getItem(11);
         ItemStack description = inventory.getItem(13);
-        ItemStack status = inventory.getItem(15);
-        return isMaterial(color, Material.LIME_DYE)
-            && isMaterial(tag, Material.NAME_TAG)
-            && isMaterial(description, Material.OAK_SIGN)
-            && isMaterial(status, Material.ENDER_EYE);
+        if (!isUsableMenuItem(color) || !isUsableMenuItem(tag) || !isUsableMenuItem(description)) {
+            return false;
+        }
+
+        String colorText = itemText(color);
+        String tagText = itemText(tag);
+        String descriptionText = itemText(description);
+
+        boolean colorControl = containsAny(colorText, "color", "colour", "colores", "color del");
+        boolean tagControl = containsAny(tagText, "tag", "etiqueta", "etiquet", "prefix", "prefijo");
+        boolean descriptionControl = containsAny(descriptionText, "description", "descripcion", "descripción", "desc");
+
+        return colorControl && tagControl && descriptionControl;
+    }
+
+    private boolean isUsableMenuItem(ItemStack item) {
+        return item != null && item.getType() != Material.AIR && item.hasItemMeta();
+    }
+
+    private String itemText(ItemStack item) {
+        ItemMeta meta = item.getItemMeta();
+        StringBuilder text = new StringBuilder();
+        if (meta.hasDisplayName()) text.append(ChatColor.stripColor(meta.getDisplayName())).append(' ');
+        if (meta.hasLore() && meta.getLore() != null) {
+            for (String line : meta.getLore()) text.append(ChatColor.stripColor(line)).append(' ');
+        }
+        return text.toString().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    private boolean containsAny(String text, String... terms) {
+        for (String term : terms) if (text.contains(term)) return true;
+        return false;
     }
 
     private boolean isMaterial(ItemStack item, Material material) {
